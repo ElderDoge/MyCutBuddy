@@ -84,10 +84,13 @@ node scripts/mycutbuddy.mjs project.create --name <项目名>
 node scripts/mycutbuddy.mjs project.get --project <项目 ID>
 node scripts/mycutbuddy.mjs project.rename --project <项目 ID> --name <新名称>
 node scripts/mycutbuddy.mjs project.delete --project <项目 ID>
+node scripts/mycutbuddy.mjs project.retention.set --project <项目 ID> --long-term-retention true|false
 ```
 
 - 项目、素材和预设的身份都取自对应命令的返回值。
 - `project.delete` 是异步清理受理，不是已经删除；存在未终态任务时平台拒绝。
+- `project.list` 与 `project.get` 已返回 `retention_deadline_at`、`long_term_retention`、`retention_status`，可以直接读取期限。
+- `project.retention.set` 只切换长期保留授权，不立即扣费。开启后到期按三库素材实测占用每 GB 扣 1 积分续 30 天，余额不足会清理项目；关闭不退还已扣积分。开启前必须向用户说明并取得同意。
 
 ### 三类素材库
 
@@ -232,7 +235,7 @@ node scripts/mycutbuddy.mjs preset.style.archive --project <项目 ID> --style <
 ```
 
 - `editing.context` 提供旁白与口播的公开参数元数据（key、label、help、type、range、default、visible_when、step、unit）、当前资源目录（音色、音乐、背景、特效、音效与文字样式的稳定 ID）、三种剪辑风格的目录与预设、可用语音配音素材与完整口播可选择的视频，以及计费提示与就绪标志。
-- `--form` 必须是 `narration`、`talking_head_segment`、`talking_head_full` 之一。从所选风格的 `public_config` 出发，只修改用户要求的字段；合法值和步长按当前元数据核对，资源值按当前目录选 ID，不能将显示名称、URL 或本地路径当资源 ID。
+- `--form` 必须是 `narration`、`talking_head_segment`、`talking_head_full` 之一。从所选风格的 `public_config` 出发，只修改用户要求的字段；合法值按当前元数据的范围和类型核对，`step` 只是界面滑块的交互粒度，不限制精确输入（例如 `speech_pause_target_ms` 的滑块步长是 10，但 0–2000 内任意整数毫秒都合法）；资源值按当前目录选 ID，不能将显示名称、URL 或本地路径当资源 ID。
 - 风格保存字段：`name`、`description`、`tags`、`public_config`、`style_category`；旁白可带 `narration_audio_source=tts|upload`，口播可带 `use_primary_overlay`。创建还可带 `source_preset_id` 与 `overwrite`；覆盖已有名称前需取得用户同意。更新先读取并保留原配置，提交要保存的完整风格。
 - 系统风格只读；需要保留改动时另存个人风格。临时任务调整不自动覆盖已保存预设。归档个人风格不删除已有任务。
 - 常用字段映射：`tts_voice_name`/`tts_voice_preset_id` 二选一；音乐 `background_music_path`；背景 `background_config`；特效 `ai_effect_preset_set_id`；音效 `ai_sound_effect_preset_set_id`；语音字幕 `dialogue_subtitle_style`；固定文字 `global_subtitle_style_0` 至 `global_subtitle_style_4`。相关 enable 开关与条件同时按元数据处理，不给停用功能塞入任意资源。
@@ -286,11 +289,11 @@ node scripts/mycutbuddy.mjs preset.voice.archive --project <项目 ID> --voice-p
 
 旁白输入必须带 `audio_source`、`public_config` 和 `preset_source:{kind:"system"|"personal",preset_id:实际 ID}`。
 
-- 单条 TTS：另带 `script_text`、可选 `draft_name`；TTS 必须非空文案且选择一种音色来源。
+- 单条 TTS：另带 `script_text`、可选 `draft_name`；TTS 必须选择一种音色来源，文案至少 20 个有效字。
 - 单条上传配音：`audio_source=upload`、`audio_file_relative_path`，`script_text` 可空。路径必须来自语音配音库已发布 MP3 的**显示路径**，省略最后一个 `.mp3`（真实 `1.wav.mp3` 填 `1.wav`），不能引用用户电脑文件或其他库。上传配音按已发布音轨时长不超过 600 秒判断，不能自行提交时长绕过。
 - 批量：使用 `rows` 数组（1..200），每行可有 `script_text`、`draft_name`、`audio_source`、`audio_file_relative_path`、`public_overrides`。批量不得把 `script_text`/`draft_name`/`audio_file_relative_path` 混在顶层。
 - 普通覆盖字段替代统一值；以下提示词字段追加在统一提示之后：`visual_segmentation_prompt`、`material_matching_requirements`、`tts_pronunciation_optimization_prompt`、`subtitle_segmentation_user_prompt`、`subtitle_markup_user_prompt`、`subtitle_sensitive_replacement_prompt`、`ai_effect_strategy_prompt`。仅填当前元数据允许字段；旁白行不能带口播专属字段。
-- `presentation` 可省略，不是剪辑参数。草稿名可留空让平台生成，手填最多 40 个安全字符；占名时由用户决定改名。TTS 每条不超过 3000 个 Unicode 字母/数字字符。
+- `presentation` 可省略，不是剪辑参数。草稿名可留空让平台生成，手填最多 40 个安全字符；占名时由用户决定改名。TTS 每条文案 20～3000 个 Unicode 字母/数字字符，少于 20 个会被平台直接拒绝。
 
 ### 口播
 

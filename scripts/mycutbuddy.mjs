@@ -335,6 +335,7 @@ var SEGMENT_PATTERN = /^[A-Za-z0-9_-]{1,128}$/, PROJECT = "/api/projects/{projec
   "project.get": { method: "GET", path: PROJECT },
   "project.rename": { method: "PATCH", path: PROJECT },
   "project.delete": { method: "DELETE", path: PROJECT },
+  "project.retention.set": { method: "PATCH", path: `${PROJECT}/retention` },
   "material.directory": { method: "GET", path: "/api/materials/{projectId}/management" },
   "material.manage": { method: "POST", path: "/api/materials/{projectId}/management" },
   "material.import-failure.dismiss": { method: "POST", path: "/api/materials/{projectId}/import-failure/dismiss" },
@@ -1332,7 +1333,8 @@ var OPTION_DESCRIPTIONS = {
   target: "\u89E3\u538B\u76EE\u6807\u76EE\u5F55\uFF0C\u5FC5\u987B\u5C1A\u4E0D\u5B58\u5728\u3002",
   "drafts-dir": "\u526A\u6620\u8349\u7A3F\u76EE\u5F55\u3002",
   name: "\u540D\u79F0\u3002",
-  probe: "\u5411\u7AD9\u70B9\u9A8C\u8BC1\u5F53\u524D\u51ED\u636E\u662F\u5426\u4ECD\u88AB\u63A5\u53D7\u3002"
+  probe: "\u5411\u7AD9\u70B9\u9A8C\u8BC1\u5F53\u524D\u51ED\u636E\u662F\u5426\u4ECD\u88AB\u63A5\u53D7\u3002",
+  "long-term-retention": "\u957F\u671F\u4FDD\u7559\u5F00\u5173\uFF1Atrue \u5F00\u542F\uFF0Cfalse \u5173\u95ED\uFF1B\u53EA\u6539\u6388\u6743\uFF0C\u4E0D\u7ACB\u5373\u6263\u8D39\u3002"
 }, PROJECT_OPTION = { project: { type: "string" } }, LIBRARY_OPTION = { library: { type: "string" } }, PAYLOAD_OPTIONS = {
   input: { type: "string" },
   "input-file": { type: "string" }
@@ -3280,6 +3282,27 @@ var PROJECT_HINT8 = "\u9879\u76EE ID\uFF0C\u6765\u81EA project.list \u7684\u8FD4
     async run(context) {
       let projectId = requiredStringOption(context.values, "project", PROJECT_HINT8);
       return (await context.client.request({ route: "project.delete", params: { projectId } })).body;
+    }
+  },
+  {
+    id: "project.retention.set",
+    summary: "\u5F00\u542F\u6216\u5173\u95ED\u9879\u76EE\u957F\u671F\u4FDD\u7559",
+    usage: "project.retention.set --project <\u9879\u76EE ID> --long-term-retention true|false",
+    options: { ...PROJECT_OPTION, "long-term-retention": { type: "string" } },
+    needsCredential: !0,
+    chargeable: !1,
+    help: {
+      note: "\u53EA\u5207\u6362\u957F\u671F\u4FDD\u7559\u6388\u6743\uFF0C\u4E0D\u7ACB\u5373\u6263\u8D39\u3002\u5F00\u542F\u540E\u9879\u76EE\u5230\u671F\u65F6\u6309\u4E09\u5E93\u7D20\u6750\u5B9E\u6D4B\u5360\u7528\u6BCF GB \u6263 1 \u79EF\u5206\u7EED 30 \u5929\uFF1B\u4F59\u989D\u4E0D\u8DB3\u4F1A\u6E05\u7406\u9879\u76EE\uFF0C\u5173\u95ED\u4E0D\u9000\u8FD8\u5DF2\u6263\u79EF\u5206\u3002\u5F00\u542F\u524D\u5FC5\u987B\u5411\u7528\u6237\u8BF4\u660E\u8FD9\u4E24\u70B9\u5E76\u53D6\u5F97\u540C\u610F\u3002"
+    },
+    async run(context) {
+      let projectId = requiredStringOption(context.values, "project", PROJECT_HINT8), value = requiredStringOption(context.values, "long-term-retention", "true \u6216 false");
+      if (value !== "true" && value !== "false")
+        throw localInputError("invalid_arguments", "\u53C2\u6570 --long-term-retention \u53EA\u80FD\u662F true \u6216 false\u3002");
+      return (await context.client.request({
+        route: "project.retention.set",
+        params: { projectId },
+        body: { long_term_retention: value === "true" }
+      })).body;
     }
   }
 ];

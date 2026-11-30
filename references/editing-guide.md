@@ -177,7 +177,7 @@ node scripts/mycutbuddy.mjs material.index.submit --project <项目 ID> --confir
 
 - `public_config` 必须是完整配置快照，以所选风格的 `public_config` 为底，不要只提交几个覆盖项。
 - 下表写的「默认」是字段合同默认值；实际起点是所选风格的值，可能不同，例如系统信息流风格会开启调色和特效。
-- 字段名、范围、步长、默认值和显示条件以 `editing.context` 的元数据为准；资源类字段必须使用当前资源目录里的真实 ID，不能填显示名称或路径。
+- 字段名、范围、类型、默认值和显示条件以 `editing.context` 的元数据为准；`speech_pause_target_ms` 的 `step` 只是界面滑块粒度，不限制 0–2000 内的整数取值；资源类字段必须使用当前资源目录里的真实 ID，不能填显示名称或路径。
 - 「主开关关闭」时，从属字段不生效；重新打开后原值仍在。不要给关闭的功能强行塞资源。
 - 人物口播的 `public_config` 不能包含任何 `tts_` 开头的字段。
 - 批量时，普通字段留空继承统一值，填写后覆盖本行；七项提示词字段是追加在统一值之后。
@@ -187,7 +187,7 @@ node scripts/mycutbuddy.mjs material.index.submit --project <项目 ID> --confir
 | 字段 | 怎么填 |
 |---|---|
 | `audio_source` | 旁白专用。`tts` 用文案生成配音；`upload` 引用语音配音库已发布 MP3。口播不要带这个字段。 |
-| `script_text` | 旁白 TTS 的必填文案，最多 3,000 个有效字符；选择配音文件时因文案会自动识别，这里填写的只作字幕校正，无需和配音文件完全一致。也可以只填写校正参考内容，例如高频词汇，也可留空。批量时只能放在 `rows` 里。 |
+| `script_text` | 旁白 TTS 的必填文案，20～3,000 个有效字符（少于 20 个平台直接拒绝）；选择配音文件时因文案会自动识别，这里填写的只作字幕校正，无需和配音文件完全一致。也可以只填写校正参考内容，例如高频词汇，也可留空。批量时只能放在 `rows` 里。 |
 | `draft_name` | 可选，最多 40 个安全字符；留空由系统生成。批量内不能重名。在剪映中导出视频成片时，也会作为默认文件名。 |
 | `preset_source` | 正式提交用 `{kind:"system"|"personal", preset_id}`；口播估算阶段改用 `preset_id`。 |
 | `rows` | 批量 1 至 200 行；旁白每行可带 `script_text`、`draft_name`、`audio_source`、`audio_file_relative_path`、`public_overrides`。 |
@@ -203,7 +203,7 @@ node scripts/mycutbuddy.mjs material.index.submit --project <项目 ID> --confir
 | `tts_voice_name` / `tts_voice_preset_id` | 具体音色或音色预设，二选一 | 要指定声音选具体音色；无需指定且希望有变化时选预设，预设是一组预定义好的音色，每剪辑一条都会根据权重随机抽取。 |
 | `tts_speed` | 配音合成语速，0.5–2.0 | 一般保持1.0或默认。建议速度主要由`voice_speed_ratio`叠加控制。两者会叠加。 |
 | `voice_speed_ratio` | 成片人声播放速度，0.5–2.0。 | 常规短视频节奏建议保持 1.1-1.2，1.0较慢，1.3较快。 |
-| `speech_pause_target_ms` | 剪气口，超过该时长的停顿压到该值，0–2000，0表示不剪气口。 | 默认 250；快节奏用 100–200，情感或教程用 300–500。 |
+| `speech_pause_target_ms` | 剪气口，超过该时长的停顿压到该值，0–2000，0表示不剪气口。 | 默认 250；快节奏用 100–200，情感或教程用 300–500。滑块步长 10 只是交互粒度，可填 0–2000 内任意整数（如 125、1999）。 |
 | `tts_volume` | 配音合成音量，0.5–2.0 | 一般保持 1.3 不变。 |
 | `tts_pronunciation_optimization_prompt` | 专门纠正读法，优化TTS读音 | 写易读错的品牌名、缩写、数字、易读错的词，例如「SKU 读 S-K-U，数字写成汉字」。 |
 | `voice_track_volume` | 成片人声主轨音量，0–3 | TTS建议 2.0-2.4，配音文件或口播可先默认2.0，根据反馈调整 |
